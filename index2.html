@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>即時感測器圖表</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <h2>溫濕度感測資料圖表（每2秒更新）</h2>
+  <canvas id="sensorChart" width="800" height="400"></canvas>
+
+  <script>
+    let sensorChart;
+
+    function fetchDataAndUpdateChart() {
+      fetch('/aiot/getData.php')
+        .then(response => response.json())
+        .then(data => {
+          const labels = data.map(row => row.time).reverse();
+          const tempData = data.map(row => parseFloat(row.temp)).reverse();
+          const humidData = data.map(row => parseFloat(row.humid)).reverse();
+
+          if (!sensorChart) {
+            const ctx = document.getElementById('sensorChart').getContext('2d');
+            sensorChart = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: labels,
+                datasets: [
+                  {
+                    label: '溫度 (°C)',
+                    data: tempData,
+                    borderColor: 'red',
+                    fill: false,
+                    tension: 0.3
+                  },
+                  {
+                    label: '濕度 (%)',
+                    data: humidData,
+                    borderColor: 'blue',
+                    fill: false,
+                    tension: 0.3
+                  }
+                ]
+              },
+              options: {
+                animation: false,
+                responsive: true,
+                plugins: {
+                  legend: { position: 'top' },
+                  title: { display: true, text: '感測器即時資料' }
+                },
+                scales: {
+                  x: {
+                    title: { display: true, text: '時間' }
+                  },
+                  y: {
+                    title: { display: true, text: '數值' }
+                  }
+                }
+              }
+            });
+          } else {
+            // 更新資料
+            sensorChart.data.labels = labels;
+            sensorChart.data.datasets[0].data = tempData;
+            sensorChart.data.datasets[1].data = humidData;
+            sensorChart.update();
+          }
+        });
+    }
+
+    // 初始化載入一次
+    fetchDataAndUpdateChart();
+
+    // 每2秒更新一次
+    setInterval(fetchDataAndUpdateChart, 2000);
+  </script>
+</body>
+</html>
